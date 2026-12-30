@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 12px/1.45 Inter, system-ui, sans-serif; color: var(--figma-color-text, #1e1e1e); background: var(--figma-color-bg, #fff); }
+  p { margin: 0 0 12px; }
+  label { display: flex; gap: 8px; align-items: center; padding: 6px 0; cursor: pointer; }
+  input { margin: 0; accent-color: var(--figma-color-bg-brand, #0d99ff); }
+  button { width: 100%; margin-top: 10px; padding: 9px 12px; border: 0; border-radius: 6px; font: inherit; font-weight: 600; color: var(--figma-color-text-onbrand, #fff); background: var(--figma-color-bg-brand, #0d99ff); cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--figma-color-border-selected, #0d99ff); outline-offset: 2px; }
+  #status { min-height: 34px; margin: 12px 0 0; color: var(--figma-color-text-secondary, #6b6b6b); }
+  #status.bad { color: var(--figma-color-text-danger, #c0271a); }
+</style>
+</head>
+<body>
+<p>Saves your design as a file that UXFrame opens in Blender.</p>
+<label><input type="radio" name="what" value="picked" id="picked"><span id="count">Selected layers</span></label>
+<label><input type="radio" name="what" value="all" id="all" checked><span id="page">Everything on this page</span></label>
+<button id="go">Export for UXFrame</button>
+<p id="status" role="status"></p>
+<script>
+  const $ = id => document.getElementById(id);
+  const send = m => parent.postMessage({ pluginMessage: m }, '*');
+  let first = true;
+  const say = (t, bad) => { $('status').textContent = t; $('status').className = bad ? 'bad' : ''; };
+  $('go').onclick = () => { $('go').disabled = true; say('Reading layers'); send({ kind: 'export', all: $('all').checked }); };
+  window.onmessage = e => {
+    const m = e.data.pluginMessage;
+    if (!m) return;
+    if (m.kind === 'selection') {
+      $('count').textContent = m.count ? `Selected layers (${m.count})` : 'Selected layers (nothing selected)';
+      $('page').textContent = `Everything on “${m.page}”`;
+      $('picked').disabled = !m.count;
+      if (!m.count) $('all').checked = true; else if (first) $('picked').checked = true;
+      first = false;
+    } else if (m.kind === 'progress') say(m.text);
+    else if (m.kind === 'error') { $('go').disabled = false; say(`Something went wrong: ${m.text}`, true); }
+    else if (m.kind === 'done') {
+      const a = document.createElement('a');
+      const name = (m.name || 'Design').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/ +/g, ' ').trim().slice(0, 60) || 'Design';
+      a.href = URL.createObjectURL(new Blob([m.data], { type: 'application/json' }));
+      a.download = `${name}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      $('go').disabled = false;
+      say(`Saved ${name}.json. In Blender, choose Import from Figma in UXFrame's sidebar.`);
+    }
+  };
+  send({ kind: 'ready' });
+</script>
+</body>
+</html>

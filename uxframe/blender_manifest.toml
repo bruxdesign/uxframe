@@ -1,0 +1,15 @@
+schema_version = "1.0.0"
+id = "uxframe"
+version = "0.16.0"
+name = "UXFrame"
+tagline = "Design interfaces, publish them as websites, take them into 3D"
+maintainer = "bruxdesign"
+type = "add-on"
+blender_version_min = "4.5.0"
+license = ["SPDX:GPL-3.0-or-later", "SPDX:OFL-1.1"]
+tags = ["3D View", "User Interface", "Import-Export"]
+
+[permissions]
+files = "Open and save designs, libraries, pictures and websites"
+network = "Ask the AI service you connect, preview sites in your browser"
+clipboard = "Copy CSS, paste text and SVG"
